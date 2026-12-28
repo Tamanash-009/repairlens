@@ -7,6 +7,8 @@
 
 A local-first workspace for documenting electronic-device problems, comparing written repair estimates, and preparing an owner-to-technician handoff.
 
+**[Launch RepairLens — Live demo](https://repairlens-one.vercel.app/)**
+
 ![Version](https://img.shields.io/badge/release-1.0.0-153c38)
 ![Runtime](https://img.shields.io/badge/runtime-browser-557963)
 ![Data](https://img.shields.io/badge/data-local--first-cce275)
