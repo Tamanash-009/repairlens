@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {blankCase,blankQuote,blankLine,demoCase,parseMoney,money,calculateQuote,quoteComparison,warnings,readiness,makeReport,normalizeStore,validatePhonePhoto} from '../src/core.js';
+test('decimal input converts to exact minor units; rejects negatives, malformed and excessive precision',()=>{
+ assert.equal(parseMoney('001.09'),109);assert.equal(parseMoney('10.1'),1010);assert.equal(parseMoney('0'),0);
+ for(const s of ['','-2','1.234','five','1e3','1,000',null,'10000000000'])assert.equal(parseMoney(s),null);
+});
+test('known included tax and separate tax produce exact totals',()=>{
+ const c=demoCase();assert.equal(calculateQuote(c.quotes[0]).total,280000);assert.equal(calculateQuote(c.quotes[1]).total,501500);
+});
+test('unquoted tax prevents final total and missing price never treated as zero',()=>{
+ const q=blankQuote();q.items[0].amount='12.34';assert.equal(calculateQuote(q).subtotal,1234);assert.equal(calculateQuote(q).total,null);
+ q.taxMode='included';q.items.push(blankLine());assert.equal(calculateQuote(q).total,null);assert.equal(calculateQuote(q).unknown,1);
+});
+test('free quoted item is valid but empty line list is incomplete',()=>{
+ const q=blankQuote();q.taxMode='included';q.items[0].amount='0';assert.equal(calculateQuote(q).total,0);
+ q.items=[];assert.equal(calculateQuote(q).total,null);
+});
+test('incomplete lower quote excluded from ranking and spread',()=>{
+ const c=demoCase(),q=blankQuote();q.items[0].amount='1';c.quotes.push(q);
+ const r=quoteComparison(c.quotes,c.budget);assert.equal(r.min,280000);assert.equal(r.delta,221500);assert.equal(r.unresolved,1);
+});
+test('one complete quote cannot rank against incomplete quotes',()=>{const c=demoCase();c.quotes[1].taxMode='unknown';let r=quoteComparison(c.quotes,'');assert.equal(r.rankable,false);assert.equal(r.delta,null);});
+test('safety flags show cautious messages without diagnosis',()=>{const c=blankCase();c.hazards=['battery','liquid','data'];const w=warnings(c);assert.equal(w.length,3);assert.match(w[0],/Stop using or charging/);assert.match(w[1],/Do not charge or power on/);});
+test('report omits photos, IDs, quote and budget when opt-out chosen',()=>{
+ const c=demoCase();c.photos=[{id:'photo-id-private',data:'data:image/jpeg;base64,PRIVATEVALUE'}];const full=makeReport(c);assert.match(full,/Sample shop A/);assert.doesNotMatch(full,/PRIVATEVALUE|photo-id-private/);
+ const minimal=makeReport(c,{includeQuotes:false});assert.doesNotMatch(minimal,/Sample shop|Budget:/);
+});
+test('readiness counts documentation, not safety',()=>{assert.equal(readiness(blankCase()).done,1);assert.equal(readiness(demoCase()).done,5);});
+test('invalid storage is rejected; valid records preserve cases',()=>{const c=demoCase();assert.equal(normalizeStore({cases:[{}]}),null);assert.equal(normalizeStore({cases:[c],active:'missing'}).active,c.id);assert.equal(normalizeStore({cases:[c],active:c.id}).cases.length,1);});
+test('photo type and size validation',()=>{assert.equal(validatePhonePhoto({type:'image/svg+xml',size:100}),false);assert.equal(validatePhonePhoto({type:'image/png',size:13*1024*1024}),false);assert.equal(validatePhonePhoto({type:'image/png',size:123}),true);});

@@ -1,0 +1,9 @@
+{
+  "name":"repairlens",
+  "version":"1.0.0",
+  "private":true,
+  "description":"Private repair handoff and quote comparison for device owners",
+  "type":"module",
+  "scripts":{"test":"node --test tests/*.test.mjs","start":"node scripts/serve.mjs","build":"node scripts/build.mjs","test:e2e":"node tests/browser.mjs"},
+  "engines":{"node":">=20"}
+}
