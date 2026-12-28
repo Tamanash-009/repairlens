@@ -16,12 +16,21 @@ try {
  await page.locator('#boot.done').waitFor({state:'attached'});
  await page.evaluate(()=>navigator.serviceWorker.ready);
  assert.match(await page.locator('#title').inputValue(),/Laptop display/);
+ const contrast=await page.evaluate(()=>{
+  const read=s=>s.match(/[\d.]+/g).slice(0,3).map(Number);
+  const luminance=rgb=>read(rgb).map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4;}).reduce((a,x,i)=>a+x*[.2126,.7152,.0722][i],0);
+  const ratio=(a,b)=>{const [x,y]=[luminance(a),luminance(b)].sort((a,b)=>a-b);return (y+.05)/(x+.05)};
+  const f=getComputedStyle(document.getElementById('title')),p=getComputedStyle(document.querySelector('#summary .primary')),h=getComputedStyle(document.getElementById('heading')),hero=getComputedStyle(document.querySelector('.hero'));
+  return {fieldText:ratio(f.color,f.backgroundColor),fieldBorder:ratio(f.borderTopColor,f.backgroundColor),primaryText:ratio(p.color,p.backgroundColor),heroTitle:ratio(h.color,hero.backgroundColor)};
+ });
+ assert.ok(contrast.fieldText>=4.5&&contrast.primaryText>=4.5&&contrast.heroTitle>=4.5&&contrast.fieldBorder>=3,JSON.stringify(contrast));
+ console.log('Contrast:',contrast);
  await mkdir('docs',{recursive:true});
- await page.screenshot({path:'docs/preview-desktop.png'});
+ await page.screenshot({path:'docs/preview-v1.1-desktop.png'});
  await page.locator('[data-page=quotes]').click();
  assert.match(await page.locator('#comparison').innerText(),/2,800.00/);
  assert.match(await page.locator('#comparison').innerText(),/5,015.00/);
- await page.screenshot({path:'docs/preview-comparison.png'});
+ await page.screenshot({path:'docs/preview-v1.1-comparison.png'});
  await page.locator('#addQuote').click();
  const quote=page.locator('[data-quote]').last();
  await quote.locator('[data-qfield="name"]').fill('Synthetic quote C');
@@ -60,7 +69,7 @@ try {
   await page.locator('#menu').click(); await page.locator('#overview').click(); await page.locator('#infoDialog').waitFor({state:'visible'});await page.locator('#closeInfo').click();
  }
  await page.setViewportSize({width:390,height:844});
- await page.screenshot({path:'docs/preview-mobile.png'});
+ await page.screenshot({path:'docs/preview-v1.1-mobile.png'});
  assert.deepEqual(errors,[]);
  console.log('PASS: demo totals, incomplete quote handling, quote comparison, handoff privacy, file download, photo input, red flag, persistence, offline reload, new case preservation, responsive 360/390/768, menu, no browser page errors');
 } finally {await browser?.close();server.kill();}

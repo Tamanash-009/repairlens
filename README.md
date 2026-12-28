@@ -9,7 +9,7 @@ A local-first workspace for documenting electronic-device problems, comparing wr
 
 **[Launch RepairLens — Live demo](https://repairlens-one.vercel.app/)**
 
-![Version](https://img.shields.io/badge/release-1.0.0-153c38)
+![Version](https://img.shields.io/badge/release-1.1.0-14222c)
 ![Runtime](https://img.shields.io/badge/runtime-browser-557963)
 ![Data](https://img.shields.io/badge/data-local--first-cce275)
 
@@ -23,11 +23,13 @@ This is **not** a repair diagnostic engine, a shop billing platform, or a market
 
 ## Workspace preview
 
-![Desktop document workspace](docs/preview-desktop.png)
+**v1.1 — industrial field notebook.** High-contrast slate panels, teal focus signals, compact technical labels and purposeful information hierarchy. The earlier v1.0 screenshots remain in `docs/`.
+
+![Desktop document workspace](docs/preview-v1.1-desktop.png)
 
 | Compare complete and incomplete costs | Mobile intake |
 | --- | --- |
-| ![Comparison screen](docs/preview-comparison.png) | ![Mobile document workspace](docs/preview-mobile.png) |
+| ![Comparison screen](docs/preview-v1.1-comparison.png) | ![Mobile document workspace](docs/preview-v1.1-mobile.png) |
 
 ## Features
 
@@ -122,3 +124,5 @@ Made for owners who want a clearer repair conversation.
 ### Verified in Chromium
 
 Eleven deterministic unit checks passed and the static build succeeded. Browser regression executed the actual UI at 1440px, 768px, 390px and 360px: demo math, incomplete tax, addition of a quote, photo input, safety warning, persistence after reload, Markdown download and privacy opt-out, offline reload and case creation, separate saved cases, mobile menu, no horizontal overflow, and no runtime exception. The screenshots above come from that browser run.
+
+The v1.1 Chromium regression also measured key rendered contrast pairs: field text 15.31:1, field boundary 3.92:1, primary action text 8.78:1 and hero heading 12.75:1. These targeted checks are not a full accessibility certification.

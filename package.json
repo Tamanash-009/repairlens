@@ -1,6 +1,6 @@
 {
   "name":"repairlens",
-  "version":"1.0.0",
+  "version":"1.1.0",
   "private":true,
   "description":"Private repair handoff and quote comparison for device owners",
   "type":"module",
