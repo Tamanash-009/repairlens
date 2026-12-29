@@ -1,7 +1,9 @@
 import {createRequire} from 'node:module';
 import {spawn} from 'node:child_process';
-import {mkdir,readFile} from 'node:fs/promises';
+import {mkdir,readFile,writeFile,truncate,copyFile,mkdtemp,rm} from 'node:fs/promises';
 import assert from 'node:assert/strict';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 const require=createRequire(import.meta.url);
 const {chromium}=require('playwright');
 const server=spawn(process.execPath,['scripts/serve.mjs','dist'],{env:{...process.env,PORT:'4177'},stdio:['ignore','pipe','inherit']});
@@ -26,11 +28,11 @@ try {
  assert.ok(contrast.fieldText>=4.5&&contrast.primaryText>=4.5&&contrast.heroTitle>=4.5&&contrast.fieldBorder>=3,JSON.stringify(contrast));
  console.log('Contrast:',contrast);
  await mkdir('docs',{recursive:true});
- await page.screenshot({path:'docs/preview-v1.1-desktop.png'});
+ await page.screenshot({path:'docs/preview-v1.2-desktop.png'});
  await page.locator('[data-page=quotes]').click();
  assert.match(await page.locator('#comparison').innerText(),/2,800.00/);
  assert.match(await page.locator('#comparison').innerText(),/5,015.00/);
- await page.screenshot({path:'docs/preview-v1.1-comparison.png'});
+ await page.screenshot({path:'docs/preview-v1.2-comparison.png'});
  await page.locator('#addQuote').click();
  const quote=page.locator('[data-quote]').last();
  await quote.locator('[data-qfield="name"]').fill('Synthetic quote C');
@@ -49,10 +51,35 @@ try {
  await page.locator('[data-page=intake]').click();
  await page.locator('#photoInput').setInputFiles('icons/icon-192.png');
  await page.locator('#gallery img').first().waitFor();
+ assert.match(await page.locator('#photoFeedback').innerText(),/1 photo added/);
+ // Actual PNG with trailing bytes: size rejection happens before any decode attempt.
+ const temp=await mkdtemp(join(tmpdir(),'repairlens-qa-'));
+ try {
+  const oversized=join(temp,'oversized.png'),corrupt=join(temp,'corrupt.png');
+  await copyFile('icons/icon-192.png',oversized);await truncate(oversized,19*1024*1024);
+  await writeFile(corrupt,'not valid PNG');
+  await page.locator('#photoInput').setInputFiles(oversized);
+  await page.locator('#photoFeedback').getByText(/12 MB/).waitFor();
+  assert.match(await page.locator('#photoFeedback').innerText(),/No photos added.*Existing photos are unchanged/);
+  assert.equal(await page.locator('#gallery img').count(),1);
+  assert.match(await page.locator('#summary').innerText(),/1 local photo/);
+  await page.waitForTimeout(4300);assert.match(await page.locator('#photoFeedback').innerText(),/12 MB/);
+  await page.locator('#photoFeedback').scrollIntoViewIfNeeded();await page.screenshot({path:'docs/preview-v1.2-photo-feedback.png'});
+  await page.locator('[data-page=quotes]').click();await page.locator('[data-page=intake]').click();assert.match(await page.locator('#photoFeedback').innerText(),/12 MB/);
+  await page.locator('#photoInput').setInputFiles(corrupt);
+  await page.locator('#photoFeedback').getByText(/could not read/i).waitFor();assert.equal(await page.locator('#gallery img').count(),1);
+  await page.locator('#photoInput').setInputFiles(['icons/icon-192.png',corrupt]);
+  await page.locator('#photoFeedback').getByText(/1 photo added.*could not read/i).waitFor();
+  assert.equal(await page.locator('#gallery img').count(),2);
+  await page.locator('#photoInput').setInputFiles(['icons/icon-192.png','icons/icon-512.png','icons/icon-192.png']);
+  await page.locator('#photoFeedback').getByText(/up to four photos/).waitFor();
+  assert.equal(await page.locator('#gallery img').count(),2);
+ } finally {await rm(temp,{recursive:true,force:true});}
+
  await page.getByRole('checkbox',{name:'Recent liquid exposure'}).check();
  assert.match(await page.locator('#safetyMessage').innerText(),/Do not charge or power on/);
  await page.reload(); await page.locator('#boot.done').waitFor({state:'attached'});
- assert.equal(await page.locator('#gallery img').count(),1);
+ assert.equal(await page.locator('#gallery img').count(),2);
  assert.match(await page.locator('#safetyMessage').innerText(),/Do not charge or power on/);
  await context.setOffline(true); await page.reload(); await page.locator('#boot.done').waitFor({state:'attached'});
  assert.match(await page.locator('#title').inputValue(),/Laptop display/);
@@ -62,6 +89,29 @@ try {
  await page.reload(); await page.locator('#boot.done').waitFor({state:'attached'});
  assert.equal(await page.locator('#title').inputValue(),'Offline saved case');
  await context.setOffline(false);
+ // A different saved snapshot refuses local deletion before any write.
+ const before=await page.evaluate(()=>localStorage.getItem('repairlens.v1'));
+ await page.evaluate(()=>{const s=JSON.parse(localStorage.getItem('repairlens.v1'));s.cases[0].title='Synthetic other-tab edit';localStorage.setItem('repairlens.v1',JSON.stringify(s));});
+ await page.locator('#menu').click();page.once('dialog',d=>d.accept());await page.locator('#deleteCase').click();
+ assert.match(await page.locator('#toast').innerText(),/Saved data changed.*No case was deleted/);
+ assert.match(await page.evaluate(()=>localStorage.getItem('repairlens.v1')),/Synthetic other-tab edit/);
+ assert.equal(await page.locator('#caseSelect option').count(),2);
+ await page.evaluate(raw=>localStorage.setItem('repairlens.v1',raw),before);
+ // Cancel deletion leaves both synthetic cases intact.
+ await page.locator('#menu').click();page.once('dialog',d=>d.dismiss());await page.locator('#deleteCase').click();
+ assert.equal(await page.locator('#caseSelect option').count(),2);
+ assert.equal(await page.locator('#title').inputValue(),'Offline saved case');
+ await page.locator('#menu').click();page.once('dialog',d=>d.accept());await page.locator('#deleteCase').click();
+ assert.equal(await page.locator('#caseSelect option').count(),1);
+ assert.match(await page.locator('#title').inputValue(),/Laptop display/);
+ assert.equal(await page.locator('#gallery img').count(),2);
+ await page.reload();await page.locator('#boot.done').waitFor({state:'attached'});assert.equal(await page.locator('#gallery img').count(),2);
+ // Confirm currency change never converts numeric amounts.
+ const original=await page.locator('#currency').inputValue();page.once('dialog',d=>d.dismiss());
+ await page.locator('#currency').selectOption('USD');assert.equal(await page.locator('#currency').inputValue(),original);
+ page.once('dialog',d=>d.accept());await page.locator('#currency').selectOption('USD');
+ await page.locator('[data-page=quotes]').click();assert.match(await page.locator('#comparison').innerText(),/2,800.00/);
+ await page.locator('[data-page=intake]').click();
  await page.locator('#caseSelect').selectOption({index:0});
  for(const width of [360,390,768]){
   await page.setViewportSize({width,height:844});
@@ -69,7 +119,7 @@ try {
   await page.locator('#menu').click(); await page.locator('#overview').click(); await page.locator('#infoDialog').waitFor({state:'visible'});await page.locator('#closeInfo').click();
  }
  await page.setViewportSize({width:390,height:844});
- await page.screenshot({path:'docs/preview-v1.1-mobile.png'});
+ await page.screenshot({path:'docs/preview-v1.2-mobile.png'});
  assert.deepEqual(errors,[]);
- console.log('PASS: demo totals, incomplete quote handling, quote comparison, handoff privacy, file download, photo input, red flag, persistence, offline reload, new case preservation, responsive 360/390/768, menu, no browser page errors');
+ console.log('PASS: demo totals, incomplete quote handling, quote comparison, handoff privacy, file download, photo input, red flag, persistence, offline reload, new case preservation, responsive 360/390/768, menu, persistent per-file size/corrupt/cap feedback, mixed batch, cancel and confirm local case removal, unaffected photos across reload, currency cancel/confirm, no browser page errors');
 } finally {await browser?.close();server.kill();}

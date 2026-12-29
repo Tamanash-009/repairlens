@@ -1,4 +1,4 @@
-import {categories,safetyOptions,conditionOptions,currencies,uid,blankLine,blankQuote,blankCase,demoCase,parseMoney,money,calculateQuote,quoteComparison,warnings,readiness,makeReport,validatePhonePhoto,normalizeStore} from './core.js';
+import {categories,safetyOptions,conditionOptions,currencies,uid,blankLine,blankQuote,blankCase,demoCase,parseMoney,money,calculateQuote,quoteComparison,warnings,readiness,makeReport,photoProblem,withoutCase,normalizeStore} from './core.js';
 const $=id=>document.getElementById(id);
 const key='repairlens.v1';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -8,6 +8,17 @@ try {let raw=localStorage.getItem(key); if(raw){store=normalizeStore(JSON.parse(
 if(!store){const first=demoCase(); store={cases:[first],active:first.id};}
 const active=()=>store.cases.find(c=>c.id===store.active);
 let page='intake', includeQuotes=true, toastTimer, installPrompt;
+// Keep photo feedback beside the actual input, including after switching steps.
+const photoFeedback=new Map(), photoBusy=new Set();
+function showPhotoFeedback(c,message=''){
+ if(message)photoFeedback.set(c.id,message);else photoFeedback.delete(c.id);
+ if(active().id===c.id)refreshPhotoFeedback();
+}
+function refreshPhotoFeedback(){
+ const c=active(), el=$('photoFeedback');
+ if(el)el.textContent=photoFeedback.get(c.id)||'';
+ if($('photoInput'))$('photoInput').disabled=photoBusy.has(c.id);
+}
 function toast(message){$('toast').textContent=message;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').textContent='',4000);}
 function save(){
  if(readFailed){$('saveState').innerHTML='<i></i> Unsaved workspace';return false;}
@@ -42,9 +53,9 @@ function intake(){
  ${select('currency','Currency for all quotes',c.currency,currencies)}</div>
  <div class="panel"><div class="panel-head"><div><h2>Safety & condition evidence</h2><p>Record observations only. Do not open the device or attempt unsafe tests.</p></div><span class="sectioncode">02 / RECORD</span></div>
  <fieldset style="border:0;margin:0;padding:0"><legend class="label">Anything that needs additional caution?</legend><div class="hazard-list">${safetyOptions.map(([v,label])=>`<label><input type="checkbox" data-array="hazards" value="${v}" ${c.hazards.includes(v)?'checked':''}>${esc(label)}</label>`).join('')}</div></fieldset>
- <div id="safetyMessage"></div><div class="field" style="margin-top:22px"><label>Condition photos <small>Optional · private · not in export</small></label><div class="file-drop"><span>Up to 4 JPEG, PNG or WebP images.<br>12 MB max input each; resized on device.</span><label for="photoInput">＋ Add photo</label><input id="photoInput" class="sr-only" type="file" accept="image/jpeg,image/png,image/webp" multiple></div><div id="gallery" class="gallery"></div></div><p class="hint">Avoid photographing account details, serial numbers, ID cards, or other private information.</p>
+ <div id="safetyMessage"></div><div class="field" style="margin-top:22px"><label for="photoInput">Condition photos <small>Optional · private · not in export</small></label><div class="file-drop"><span>Up to 4 JPEG, PNG or WebP images.<br>12 MB max input each; resized on device.</span><label for="photoInput">＋ Add photo</label><input id="photoInput" class="sr-only" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Add condition photos" aria-describedby="photoFeedback" multiple></div><p id="photoFeedback" class="photo-feedback" role="status" aria-live="polite" aria-atomic="true"></p><div id="gallery" class="gallery"></div></div><p class="hint">Avoid photographing account details, serial numbers, ID cards, or other private information.</p>
  </div><div class="next-row"><button class="primary" data-jump="quotes">Next: compare quotes →</button></div>`;
- refreshSafety();refreshGallery();
+ refreshSafety();refreshGallery();refreshPhotoFeedback();
 }
 function refreshSafety(){if(!$('safetyMessage'))return;const messages=warnings(active());$('safetyMessage').innerHTML=messages.length?`<div role="alert" class="callout danger">${messages.map(x=>'<p>'+esc(x)+'</p>').join('')}</div>`:'<div class="callout">No safety flags selected. This does not certify that the device is safe. If unsure, consult a qualified repair provider.</div>';}
 function refreshGallery(){if(!$('gallery'))return;$('gallery').innerHTML=active().photos.map((p,i)=>`<div class="photo"><img src="${esc(p.data)}" alt="Condition photo ${i+1}"><button data-remove-photo="${esc(p.id)}">Remove photo ${i+1}</button></div>`).join('');}
@@ -84,15 +95,30 @@ function refreshReport(){if($('report'))$('report').textContent=makeReport(activ
 const titles={intake:['Before the repair.','Capture the facts so the next conversation is clearer.'],quotes:['Know the full cost.','See what is confirmed, unknown and over your budget.'],handoff:['Make it clear.','Take a concise, owner-written record to the repair provider.']};
 function render(){renderSidebar();$('heading').textContent=titles[page][0];$('subheading').textContent=titles[page][1];document.querySelectorAll('[data-page]').forEach(b=>{if(b.dataset.page===page)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');});({intake,quotes,handoff}[page])();summary();}
 function jump(to){page=to;render();window.scrollTo({top:0,behavior:'instant'});$('heading').setAttribute('tabindex','-1');$('heading').focus({preventScroll:true});}
-function mutate(nextPage){save();renderSidebar();summary();if(nextPage)({intake,quotes,handoff}[page])();else {refreshQuotes();refreshSafety();refreshReport();}}
+function mutate(nextPage){const saved=save();renderSidebar();summary();if(nextPage)({intake,quotes,handoff}[page])();else {refreshQuotes();refreshSafety();refreshReport();}return saved;}
 function openCase(c){store.cases.push(c);store.active=c.id;save();jump('intake');toast('Case opened. Other saved cases are unchanged.');}
 $('menu').onclick=()=>{const open=$('dropdown').hidden;$('dropdown').hidden=!open;$('menu').setAttribute('aria-expanded',String(open));};
 function closeMenu(){$('dropdown').hidden=true;$('menu').setAttribute('aria-expanded','false');}
 $('caseSelect').onchange=e=>{store.active=e.target.value;save();jump('intake');};
 $('sampleStart').onclick=$('asideNew').onclick=$('newCase').onclick=()=>{closeMenu();openCase(blankCase());};
 $('demo').onclick=()=>{closeMenu();openCase(demoCase());};
+$('deleteCase').onclick=()=>{
+ closeMenu();
+ const c=active();
+ if(readFailed){toast('Saved data could not be opened. No case was deleted.');return;}
+ if(photoBusy.has(c.id)){toast('Wait for photo processing before removing this case.');return;}
+ if(!confirm('Delete the selected case from this browser, including its stored photos? Other cases are unchanged. Export anything you need first.'))return;
+ const candidate=withoutCase(store,c.id);
+ // Commit storage first; do not claim deletion or change in-memory records if persistence fails.
+ try{
+  if(localStorage.getItem(key)!==JSON.stringify(store)){toast('Saved data changed or was not saved. No case was deleted. Reload before trying again.');return;}
+  localStorage.setItem(key,JSON.stringify(candidate));
+ }
+ catch{toast('Could not save the deletion. No case was deleted.');return;}
+ store=candidate;photoFeedback.delete(c.id);jump('intake');$('saveState').innerHTML='<i></i> Saved on device';toast('Selected local case removed. Other cases are unchanged.');
+};
 const about=`<h2>How RepairLens works</h2><p>Prepare a clear conversation with a repair shop. Start with facts, record estimates, then export a concise handoff.</p><ol><li><strong>Document</strong> the device, symptoms and visible condition. Add optional photos, never serial numbers.</li><li><strong>Compare</strong> itemized estimates. Unknown prices and taxes stay unknown, not zero.</li><li><strong>Handoff</strong> a reviewed text file or copy it. Photos never leave the workspace automatically.</li></ol><p>The sample is fictional and prices are illustrative. Start a new case for your device. You can switch cases anytime.</p>`;
-const privacy=`<h2>Privacy & safety</h2><p>Records live in this browser's local storage. Photos are resized on-device and stored in the same workspace; they are not included in exports. No backend, account, analytics, AI calls or synchronization. Clearing site data or using private browsing may remove them.</p><p>This browser-level storage is not encryption. Anyone with access to your browser profile may see your records. Do not enter credentials, personal IDs, financial information or serial numbers. Always review exported text.</p><p>This app does not diagnose faults, authorize repairs, set market prices or certify device safety. Seek qualified service for electrical hazards, battery damage, liquid exposure or critical data.</p>`;
+const privacy=`<h2>Privacy & safety</h2><p>Records live in this browser's local storage. Photos are resized on-device and stored in the same workspace; they are not included in exports. No backend, account, analytics, AI calls or synchronization. Use Menu → Delete selected local case to explicitly remove that case and its stored photos. Other cases are unchanged. Clearing site data or using private browsing may remove records.</p><p>This browser-level storage is not encryption. Anyone with access to your browser profile may see your records. Do not enter credentials, personal IDs, financial information or serial numbers. Always review exported text.</p><p>This app does not diagnose faults, authorize repairs, set market prices or certify device safety. Seek qualified service for electrical hazards, battery damage, liquid exposure or critical data.</p>`;
 function info(html){closeMenu();$('infoContent').innerHTML=html;$('infoDialog').showModal();}
 $('overview').onclick=()=>info(about);$('privacy').onclick=$('helpLink').onclick=()=>info(privacy);$('closeInfo').onclick=()=>$('infoDialog').close();
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('.header-actions'))closeMenu();});
@@ -121,12 +147,23 @@ document.addEventListener('change',async e=>{
  if(t.id==='includeQuotes'){includeQuotes=t.checked;refreshReport();}
  if(t.id==='photoInput'){
   const files=[...t.files];t.value='';
-  if(c.photos.length+files.length>4){toast('Use up to four photos per case.');return;}
-  for(const file of files){if(!validatePhonePhoto(file)){toast('Unsupported image or file exceeds 12 MB.');continue;}
-   try{const data=await compressPhoto(file);if(c.photos.length>=4)break;c.photos.push({id:uid(),data});}
-   catch{toast('Could not read the image. Try another JPEG or PNG.');}
-  }
-  mutate();refreshGallery();
+  if(!files.length)return;
+  if(photoBusy.has(c.id))return;
+  if(c.photos.length+files.length>4){showPhotoFeedback(c,'No photos added. Use up to four photos per case. Existing photos are unchanged.');return;}
+  photoBusy.add(c.id);showPhotoFeedback(c,'Checking selected photos…');
+  let added=0;
+  const rejected=[];
+  try{
+   for(let i=0;i<files.length;i++){
+    const file=files[i], reason=photoProblem(file);
+    if(reason){rejected.push('Photo '+(i+1)+': '+reason);continue;}
+    try{const data=await compressPhoto(file);if(c.photos.length>=4){rejected.push('Photo '+(i+1)+': four-photo limit reached.');continue;}c.photos.push({id:uid(),data});added++;}
+    catch{rejected.push('Photo '+(i+1)+': could not read the image. Try another JPEG, PNG or WebP.');}
+   }
+   const saved=added?mutate():true;
+   if(active().id===c.id)refreshGallery();
+   showPhotoFeedback(c,[added?added+' photo'+(added===1?'':'s')+' added'+(saved?'.':' in memory; storage was not saved.'):'No photos added. Existing photos are unchanged.',...rejected].join(' '));
+  }finally{photoBusy.delete(c.id);if(active().id===c.id)refreshPhotoFeedback();}
  }
 });
 async function compressPhoto(file){

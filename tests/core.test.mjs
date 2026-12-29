@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {blankCase,blankQuote,blankLine,demoCase,parseMoney,money,calculateQuote,quoteComparison,warnings,readiness,makeReport,normalizeStore,validatePhonePhoto} from '../src/core.js';
+import {blankCase,blankQuote,blankLine,demoCase,parseMoney,money,calculateQuote,quoteComparison,warnings,readiness,makeReport,normalizeStore,validatePhonePhoto,photoProblem,withoutCase} from '../src/core.js';
 test('decimal input converts to exact minor units; rejects negatives, malformed and excessive precision',()=>{
  assert.equal(parseMoney('001.09'),109);assert.equal(parseMoney('10.1'),1010);assert.equal(parseMoney('0'),0);
  for(const s of ['','-2','1.234','five','1e3','1,000',null,'10000000000'])assert.equal(parseMoney(s),null);
@@ -29,3 +29,20 @@ test('report omits photos, IDs, quote and budget when opt-out chosen',()=>{
 test('readiness counts documentation, not safety',()=>{assert.equal(readiness(blankCase()).done,1);assert.equal(readiness(demoCase()).done,5);});
 test('invalid storage is rejected; valid records preserve cases',()=>{const c=demoCase();assert.equal(normalizeStore({cases:[{}]}),null);assert.equal(normalizeStore({cases:[c],active:'missing'}).active,c.id);assert.equal(normalizeStore({cases:[c],active:c.id}).cases.length,1);});
 test('photo type and size validation',()=>{assert.equal(validatePhonePhoto({type:'image/svg+xml',size:100}),false);assert.equal(validatePhonePhoto({type:'image/png',size:13*1024*1024}),false);assert.equal(validatePhonePhoto({type:'image/png',size:123}),true);});
+
+test('photo error reasons distinguish empty, type and over-size without silently accepting',()=>{
+ assert.match(photoProblem({type:'image/png',size:0}),/Empty/);
+ assert.match(photoProblem({type:'image/png',size:12*1024*1024+1}),/12 MB/);
+ assert.match(photoProblem({type:'image/svg+xml',size:100}),/Unsupported/);
+ assert.equal(photoProblem({type:'image/webp',size:12*1024*1024}),'');
+});
+test('remove one explicitly selected local case preserves unrelated records and their photos',()=>{
+ const a=blankCase(),b=blankCase();a.photos=[{id:'a',data:'data:image/jpeg;base64,syntheticA'}];b.photos=[{id:'b',data:'data:image/jpeg;base64,syntheticB'}];
+ const prior={active:a.id,cases:[a,b]},after=withoutCase(prior,a.id);
+ assert.deepEqual(after.cases,[b]);assert.equal(after.active,b.id);assert.equal(prior.cases.length,2);assert.equal(prior.cases[0].photos.length,1);
+ assert.equal(withoutCase(prior,'missing'),prior);
+});
+test('deleting final case creates an empty workspace with a valid active id',()=>{
+ const a=demoCase(),after=withoutCase({cases:[a],active:a.id},a.id);
+ assert.equal(after.cases.length,1);assert.equal(after.cases[0].sample,false);assert.equal(after.cases[0].photos.length,0);assert.equal(after.cases[0].quotes.length,0);assert.equal(after.active,after.cases[0].id);assert.ok(normalizeStore(after));
+});

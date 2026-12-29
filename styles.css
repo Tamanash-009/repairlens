@@ -101,3 +101,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 input:not([type=checkbox]):not([type=file]),textarea,select,.sidebar select,.line-row input,.line-row select,.tag,.hazard-list label{border-color:#647f8b!important}
 .tag:has(input:checked){border-color:#5dd4c7!important}
 #toast:empty{border:0;box-shadow:none}
+
+/* Persistent, accessible feedback adjacent to the selected file picker. */
+.photo-feedback{margin:0;padding:10px 12px;border:1px solid #668490;background:#203d46;color:#e9f3f5;font-size:13px;line-height:1.5;border-radius:4px;overflow-wrap:anywhere}
+.photo-feedback:empty{border:0;padding:0;background:transparent}
+.file-drop:focus-within label{outline:3px solid #76a58b;outline-offset:3px}
+.dropdown .danger-action{color:#ffccc0}

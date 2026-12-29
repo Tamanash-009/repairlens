@@ -9,7 +9,7 @@
 <body>
 <a class="skip" href="#main">Skip to workspace</a>
 <div id="boot" aria-hidden="true"><img src="./icons/icon.svg" alt=""><strong>RepairLens</strong><span>Preparing your local workspace</span></div>
-<header class="topbar"><a href="./" class="brand" aria-label="RepairLens home"><img src="./icons/icon.svg" alt=""><div>RepairLens<span>REPAIR WITH CLARITY</span></div></a><div class="header-actions"><span id="saveState" class="saved"><i></i> Local workspace</span><button id="install" class="outline" hidden>Install</button><button id="menu" class="outline" aria-expanded="false" aria-controls="dropdown">☰ <span>Menu</span></button><div id="dropdown" class="dropdown" hidden><button id="newCase">＋ Start new case</button><button id="demo">Open sample case</button><button id="overview">How it works</button><button id="privacy">Privacy & safety</button></div></div></header>
+<header class="topbar"><a href="./" class="brand" aria-label="RepairLens home"><img src="./icons/icon.svg" alt=""><div>RepairLens<span>REPAIR WITH CLARITY</span></div></a><div class="header-actions"><span id="saveState" class="saved"><i></i> Local workspace</span><button id="install" class="outline" hidden>Install</button><button id="menu" class="outline" aria-expanded="false" aria-controls="dropdown">☰ <span>Menu</span></button><div id="dropdown" class="dropdown" hidden><button id="newCase">＋ Start new case</button><button id="demo">Open sample case</button><button id="deleteCase" class="danger-action">Delete selected local case</button><button id="overview">How it works</button><button id="privacy">Privacy & safety</button></div></div></header>
 <div class="layout">
 <aside class="sidebar">
 <div class="aside-title"><span>YOUR WORKSPACE</span><button id="asideNew" title="New case" aria-label="Start new case">+</button></div>
@@ -25,7 +25,7 @@
 <main id="main">
 <div class="hero"><div><div class="eyebrow"><span class="signal"></span> OWNER'S FIELD NOTES <span class="slash">/</span> <span id="caseLabel">NEW CASE</span></div><h1 id="heading">Before the repair.</h1><p id="subheading">Capture the facts so the next conversation is clearer.</p><button id="sampleStart" class="sample-action" hidden>＋ Start my own case</button></div><div class="hero-art" aria-hidden="true"><svg viewBox="0 0 200 120"><rect x="30" y="18" width="129" height="80" rx="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 102h149l13 10H8z" fill="none" stroke="currentColor" stroke-width="2"/><rect x="43" y="30" width="103" height="56" rx="2" fill="none" stroke="currentColor" stroke-dasharray="3 4"/><circle cx="105" cy="54" r="25" fill="#dce8df" stroke="#234f48" stroke-width="3"/><path d="m123 73 24 25M96 54h18M105 45v18" stroke="#234f48" stroke-width="3" stroke-linecap="round"/></svg><span>OBSERVE · RECORD · VERIFY</span></div></div>
 <div class="content-grid"><section id="page" aria-label="Current workflow step"></section><aside id="summary" aria-label="Case summary"></aside></div>
-<footer class="foot"><span>RepairLens / v1.1</span><span>A private owner record. Never a diagnosis.</span></footer>
+<footer class="foot"><span>RepairLens / v1.2</span><span>A private owner record. Never a diagnosis.</span></footer>
 </main></div>
 <dialog id="infoDialog"><button id="closeInfo" class="dialog-close" aria-label="Close details">×</button><div id="infoContent"></div></dialog>
 <div id="toast" role="status" aria-live="polite"></div>

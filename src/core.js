@@ -65,7 +65,19 @@ export function makeReport(c,{includeQuotes=true}={}){
  lines.push('','## Questions to confirm','- Is the proposed work necessary, and can it preserve my data?','- Are all parts, labour, taxes and diagnostic fees included?','- Is there a written warranty and a process for additional charges?','','Photos are not included in this export. Review all text before sharing. Do not include passwords, passcodes, serial numbers or contact information.','This is an owner-supplied record, not a diagnosis or authorization to repair.');
  return lines.join('\n');
 }
-export function validatePhonePhoto(file){return !!file&&['image/jpeg','image/png','image/webp'].includes(file.type)&&file.size<=12*1024*1024;}
+export function photoProblem(file){
+ if(!file||!Number.isFinite(file.size)||file.size<=0)return 'Empty or unreadable image.';
+ if(file.size>12*1024*1024)return 'File exceeds the 12 MB limit.';
+ if(!['image/jpeg','image/png','image/webp'].includes(file.type))return 'Unsupported image type. Use JPEG, PNG or WebP.';
+ return '';
+}
+export function validatePhonePhoto(file){return photoProblem(file)==='';}
+export function withoutCase(store,id){
+ const cases=store.cases.filter(c=>c.id!==id);
+ if(cases.length===store.cases.length)return store;
+ if(!cases.length)cases.push(blankCase());
+ return {cases,active:cases.some(c=>c.id===store.active)?store.active:cases[0].id};
+}
 export function normalizeStore(v){
  if(!v||typeof v!=='object'||!Array.isArray(v.cases))return null;
  if(!v.cases.length)return null;
