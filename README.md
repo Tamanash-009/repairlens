@@ -15,17 +15,31 @@ A local-first workspace for documenting electronic-device problems, comparing wr
 
 </div>
 
+## App preview
+
+![Desktop document workspace](docs/preview-v1.1-desktop.png)
+
+*Actual browser capture of the fictional case, not a mockup.*
+
+## Who it is for and why it matters
+
+| Audience | Problem | What they can do |
+| --- | --- | --- |
+| Device owners visiting a repair shop | Repeating symptoms, priorities and condition details | Prepare an owner-controlled handoff and keep photos local. |
+| Students or households comparing repairs | Different estimates hide missing parts, taxes, or guarantees | Record line items, distinguish complete and incomplete totals, and compare cost against a budget. |
+| People arranging repairs for family members | Unclear information scattered across messages | Share a concise Markdown handoff with optional budget/quote details omitted. |
+
+**Why use it instead of a note app or price spreadsheet?** RepairLens connects a case record, transparent cost assumptions and a reviewed handoff in one workflow. It never tells an owner which repair is correct or whether a device is safe.
+
 ## Why RepairLens?
 
 When a device breaks, its owner is often asked to communicate the symptoms, damage history, repair priorities and estimated cost across different providers. That conversation is easily lost in screenshots and messages. RepairLens helps the owner prepare the facts before authorizing work.
 
 This is **not** a repair diagnostic engine, a shop billing platform, or a marketplace. [iFixit](https://www.ifixit.com/) focuses on repair knowledge and instructions, while [RepairDesk](https://www.repairdesk.co/features/repair-ticket-management-software/) supports repair shop operations and tickets. RepairLens is deliberately owner-side: no shop integration, no account, no uploads, and no ranking of shop quality. It preserves uncertainty about parts, taxes and incomplete pricing.
 
-## Workspace preview
+## Additional preview views
 
 **v1.1 — industrial field notebook.** High-contrast slate panels, teal focus signals, compact technical labels and purposeful information hierarchy. The earlier v1.0 screenshots remain in `docs/`.
-
-![Desktop document workspace](docs/preview-v1.1-desktop.png)
 
 | Compare complete and incomplete costs | Mobile intake |
 | --- | --- |
